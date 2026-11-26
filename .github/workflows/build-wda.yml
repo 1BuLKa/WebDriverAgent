@@ -1,0 +1,34 @@
+name: Build WDA IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build WebDriverAgentRunner
+        run: |
+          xcodebuild build-for-testing \
+            -project WebDriverAgent.xcodeproj \
+            -scheme WebDriverAgentRunner \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath ./build
+
+      - name: Package into IPA
+        run: |
+          cd build/Build/Products/Release-iphoneos
+          mkdir -p Payload
+          mv WebDriverAgentRunner-Runner.app Payload/
+          zip -r WDA.ipa Payload
+
+      - name: Upload WDA.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: WDA-ipa
+          path: build/Build/Products/Release-iphoneos/WDA.ipa
